@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'AndroidApp'
+rootProject.name = 'AppLauncher'
 include ':app'

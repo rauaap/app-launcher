@@ -5,4 +5,21 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:colorAccent">#00A676</item>
     </style>
+
+    <!--
+      windowShowWallpaper reparents the system wallpaper surface to sit directly
+      below this window, above the launcher's own window in z-order — so the
+      wallpaper shows through and the launcher's icons and widgets are occluded.
+      windowIsTranslucent is still required: showWallpaper only guarantees the
+      surface is there, translucency is what makes it visible.
+    -->
+    <style name="SearchTheme" parent="@style/AppTheme">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

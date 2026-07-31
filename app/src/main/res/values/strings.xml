@@ -1,3 +1,11 @@
 <resources>
-    <string name="app_name">AndroidApp</string>
+    <string name="app_name">App Launcher</string>
+    <string name="search_hint">Search apps</string>
+    <string name="widget_description">Search and launch installed apps</string>
+    <string name="config_preview">Preview</string>
+    <string name="config_background">Background color</string>
+    <string name="config_text_color">Text color</string>
+    <string name="config_label">Widget text</string>
+    <string name="config_save">Save</string>
+    <string name="hex_prefix">#</string>
 </resources>
