@@ -57,15 +57,20 @@ final class UsageStore {
         }
     }
 
-    /** Drops entries whose component no longer resolves to an installed app. */
-    void prune(Collection<AppEntry> installed) {
-        Set<String> live = new HashSet<>(installed.size());
-        for (AppEntry entry : installed) {
-            live.add(entry.key());
+    /**
+     * Drops scores with nothing behind them any more — an uninstalled app, or
+     * a file that was unpinned.
+     *
+     * @param live every entry currently in the index, apps and files together
+     */
+    void prune(Collection<Entry> live) {
+        Set<String> keys = new HashSet<>(live.size());
+        for (Entry entry : live) {
+            keys.add(entry.key());
         }
         boolean dirty = false;
         for (Iterator<String> it = records.keySet().iterator(); it.hasNext(); ) {
-            if (!live.contains(it.next())) {
+            if (!keys.contains(it.next())) {
                 it.remove();
                 dirty = true;
             }
@@ -75,7 +80,7 @@ final class UsageStore {
         }
     }
 
-    void recordLaunch(AppEntry entry) {
+    void recordLaunch(Entry entry) {
         long now = System.currentTimeMillis();
         String key = entry.key();
         Record previous = records.get(key);
@@ -87,7 +92,7 @@ final class UsageStore {
     }
 
     /** Effective score, with decay applied as of {@code now}. */
-    double score(AppEntry entry, long now) {
+    double score(Entry entry, long now) {
         Record record = records.get(entry.key());
         return record == null ? 0.0 : decay(record.score, now - record.lastMillis);
     }

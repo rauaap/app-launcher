@@ -8,4 +8,18 @@
     <string name="config_label">Widget text</string>
     <string name="config_save">Save</string>
     <string name="hex_prefix">#</string>
+
+    <string name="add_file">Pin a file</string>
+    <string name="open_with">Open with</string>
+    <string name="no_app_found">No app can open this file</string>
+    <string name="no_file_picker">No file picker on this device</string>
+    <string name="file_unavailable">This file is no longer available</string>
+    <string name="file_rename">Rename</string>
+    <string name="file_open_with">Open with…</string>
+    <string name="file_change_icon">Change icon</string>
+    <string name="file_remove">Remove</string>
+    <string name="file_removed">Removed</string>
+    <string name="icon_choose_image">Choose image…</string>
+    <string name="icon_use_app">Use app icon</string>
+    <string name="icon_failed">Couldn\'t use that image</string>
 </resources>

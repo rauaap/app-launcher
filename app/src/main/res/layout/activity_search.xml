@@ -55,8 +55,9 @@
 
             <EditText
                 android:id="@+id/query"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:background="@null"
                 android:hint="@string/search_hint"
                 android:imeOptions="actionGo|flagNoExtractUi"
@@ -67,6 +68,20 @@
                 android:textColor="@color/text"
                 android:textColorHint="@color/hint"
                 android:textSize="18sp" />
+
+            <!-- Pins a file to the launcher. Sits inside the bar so the one
+                 thing the overlay can do besides search is within thumb reach. -->
+            <ImageButton
+                android:id="@+id/add_file"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/add_file"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_add"
+                android:tint="@color/hint" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

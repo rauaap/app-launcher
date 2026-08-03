@@ -19,7 +19,7 @@ final class ResultAdapter extends BaseAdapter {
 
     private final LayoutInflater inflater;
     private final IconLoader iconLoader;
-    private final List<AppEntry> entries = new ArrayList<>();
+    private final List<Entry> entries = new ArrayList<>();
 
     ResultAdapter(Context context, IconLoader iconLoader) {
         this.inflater = LayoutInflater.from(context);
@@ -27,7 +27,7 @@ final class ResultAdapter extends BaseAdapter {
     }
 
     /** @param ranked best match first; stored reversed for bottom-up display */
-    void setResults(List<AppEntry> ranked) {
+    void setResults(List<Entry> ranked) {
         entries.clear();
         for (int i = ranked.size() - 1; i >= 0; i--) {
             entries.add(ranked.get(i));
@@ -36,7 +36,7 @@ final class ResultAdapter extends BaseAdapter {
     }
 
     /** The best match, or null when there are no results. */
-    AppEntry topResult() {
+    Entry topResult() {
         return entries.isEmpty() ? null : entries.get(entries.size() - 1);
     }
 
@@ -46,7 +46,7 @@ final class ResultAdapter extends BaseAdapter {
     }
 
     @Override
-    public AppEntry getItem(int position) {
+    public Entry getItem(int position) {
         return entries.get(position);
     }
 
@@ -61,7 +61,7 @@ final class ResultAdapter extends BaseAdapter {
                 ? convertView
                 : inflater.inflate(R.layout.item_result, parent, false);
 
-        AppEntry entry = entries.get(position);
+        Entry entry = entries.get(position);
         ((TextView) view.findViewById(R.id.result_label)).setText(entry.label);
         iconLoader.load(entry, view.findViewById(R.id.result_icon));
         return view;

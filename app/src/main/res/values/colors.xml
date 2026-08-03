@@ -3,4 +3,7 @@
     <color name="bar">#F21E1F22</color>
     <color name="text">#FFFFFFFF</color>
     <color name="hint">#8AFFFFFF</color>
+    <!-- Opaque twin of `bar`, for the dialogs and the file setup screen. -->
+    <color name="surface">#FF1E1F22</color>
+    <color name="accent">#D97757</color>
 </resources>

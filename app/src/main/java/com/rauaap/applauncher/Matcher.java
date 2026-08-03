@@ -12,6 +12,7 @@ final class Matcher {
     static final int INITIALS = 4;
     static final int SUBSTRING = 5;
     static final int SUBSEQUENCE = 6;
+    /** Matched on the entry's alias text — an app's package id. */
     static final int PACKAGE = 7;
     static final int NO_MATCH = Integer.MAX_VALUE;
 
@@ -26,14 +27,17 @@ final class Matcher {
      * @param query already normalized via {@link TextNormalizer#normalize} and non-empty
      * @return the best tier this entry matches at, or {@link #NO_MATCH}
      */
-    static int tier(AppEntry entry, String query) {
+    static int tier(Entry entry, String query) {
         int tier = tierOf(entry.normalizedLabel, entry.words, entry.initials, query);
         if (tier != NO_MATCH) {
             return tier;
         }
-        boolean packageMatch = tierOf(entry.normalizedPackage, entry.packageWords,
-                entry.packageInitials, query) != NO_MATCH;
-        return packageMatch ? PACKAGE : NO_MATCH;
+        if (entry.aliasText == null) {
+            return NO_MATCH;
+        }
+        boolean aliasMatch = tierOf(entry.aliasText, entry.aliasWords,
+                entry.aliasInitials, query) != NO_MATCH;
+        return aliasMatch ? PACKAGE : NO_MATCH;
     }
 
     private static int tierOf(String text, String[] words, String initials, String query) {

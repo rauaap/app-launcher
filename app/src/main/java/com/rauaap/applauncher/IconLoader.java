@@ -16,19 +16,19 @@ final class IconLoader {
 
     private static final int CACHE_ENTRIES = 128;
     private static final int THREADS = 2;
-    /** 0 means "the current display density". */
-    private static final int DEFAULT_DENSITY = 0;
 
+    private final Context context;
     private final PackageManager packageManager;
     private final LruCache<String, Drawable> cache = new LruCache<>(CACHE_ENTRIES);
     private final ExecutorService pool = Executors.newFixedThreadPool(THREADS);
     private final Handler main = new Handler(Looper.getMainLooper());
 
     IconLoader(Context context) {
-        this.packageManager = context.getPackageManager();
+        this.context = context.getApplicationContext();
+        this.packageManager = this.context.getPackageManager();
     }
 
-    void load(AppEntry entry, ImageView view) {
+    void load(Entry entry, ImageView view) {
         // Keyed by component *and* profile: work and personal copies of an app
         // share a component but must not share an icon.
         final String key = entry.key();
@@ -44,13 +44,7 @@ final class IconLoader {
         view.setImageDrawable(null);
 
         pool.execute(() -> {
-            Drawable icon = null;
-            try {
-                // Badged, so work apps carry the briefcase the system draws.
-                icon = entry.info.getBadgedIcon(DEFAULT_DENSITY);
-            } catch (SecurityException e) {
-                // Profile went away underneath us.
-            }
+            Drawable icon = entry.loadIcon(context);
             if (icon == null) {
                 icon = packageManager.getDefaultActivityIcon();
             }
@@ -62,6 +56,14 @@ final class IconLoader {
                 }
             });
         });
+    }
+
+    /**
+     * Forgets one entry's icon, so a file whose picture or opening app just
+     * changed is redrawn instead of served from the cache.
+     */
+    void evict(Entry entry) {
+        cache.remove(entry.key());
     }
 
     void shutdown() {

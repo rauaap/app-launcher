@@ -10,6 +10,24 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+
+        <!--
+          Apps that can open a pinned file, both to list them in the "open with"
+          chooser and to start the one that was chosen — an explicit component
+          in an invisible package is not launchable either. Two filters because
+          a handler may declare a MIME type, a scheme, or both.
+
+          Still not QUERY_ALL_PACKAGES: that is a restricted permission, and
+          these two declarations cover the case without it.
+        -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" />
+        </intent>
     </queries>
 
     <application
@@ -35,6 +53,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+          Opaque, and started only from SearchActivity: it runs the system file
+          picker, which must not return into the translucent overlay. Shares
+          SearchActivity's empty task affinity so it never lands in a task of
+          its own.
+        -->
+        <activity
+            android:name=".FileSetupActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/SetupTheme" />
 
         <!-- Exported: the launcher starts this when placing or reconfiguring. -->
         <activity

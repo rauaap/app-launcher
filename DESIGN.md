@@ -1,8 +1,8 @@
 # App Launcher — design
 
-A home screen search widget that launches installed applications. Type to filter
-by name; focus with an empty query to get your most recent and most frequently
-used apps.
+A home screen search widget that launches installed applications and files the
+user has pinned. Type to filter by name; focus with an empty query to get the
+most recent and most frequently used entries.
 
 Decisions locked: search-bar-only widget, 7-day frecency half-life, zero runtime
 dependencies, package id `com.rauaap.applauncher`.
@@ -106,9 +106,15 @@ the frecency score already ranks.
 ```
 com.rauaap.applauncher
   SearchWidgetProvider   AppWidgetProvider — renders the bar, wires the PendingIntent
-  SearchActivity         translucent overlay: EditText + results, launches apps
+  SearchActivity         translucent overlay: EditText + results, launches entries
+  Entry                  abstract: label, match metadata, key, icon
+    AppEntry             component + profile; launched via LauncherApps
+    FileEntry            content URI + MIME + chosen app; launched via ACTION_VIEW
   AppRepository          enumerates launchable apps, precomputes match metadata
-  AppEntry               component, label, normalized label, words, initials
+  FileStore              pinned files in SharedPreferences
+  FileSetupActivity      opaque: runs the system pickers for a file or an icon
+  AppPicker              "open with" chooser, shared by both of the above
+  IconImage              picture -> centre-cropped, circle-masked PNG
   UsageStore             frecency persistence + decay math
   Matcher                pure static tier logic (testable off-device)
   ResultAdapter          BaseAdapter for the results ListView
@@ -239,7 +245,95 @@ List<ComponentName> top(int n, long now);
 Pruning, on load: drop entries whose effective score is below 0.01, and entries
 whose component no longer resolves to an installed app.
 
-## 4. Build
+## 4. Pinned files
+
+A file is a search result with a name, an icon and something to open — the same
+shape as an app. So `AppEntry`'s match metadata moves up into an abstract
+`Entry`, and `Matcher`, `UsageStore`, `ResultAdapter` and `IconLoader` all work
+on `Entry` without knowing which kind they hold. Tier 7, previously "the package
+id", generalizes to "the entry's alias text", which is null for a file: a
+filename has nothing behind it to match on.
+
+Frecency needs nothing new. `UsageStore` was already keyed on an opaque string,
+so files key on `file:<id>` — no flattened component contains a slash-free form
+like that, and app and file scores share one preferences file.
+
+`TextNormalizer.words` already splits on punctuation, so `Q3 report.pdf` yields
+`["q3", "report", "pdf"]`. Typing an extension listing every file of that type
+is a free consequence, not a feature that had to be written.
+
+### 4.1 The grant is the constraint
+
+Read access to a `content://` URI is granted to **one app**, at the moment that
+app picks the file, and `takePersistableUriPermission` is what makes it survive
+a reboot. It cannot be handed to another app. Two things follow:
+
+- Files must be pinned *through* this launcher. Anything already pinned
+  elsewhere — including a separate file-launcher app's home screen widgets —
+  cannot be adopted, only re-picked.
+- `FileStore.remove` calls `releasePersistableUriPermission`, but only when no
+  other pinned file still points at that URI. The system caps how many an app
+  may hold.
+
+`ACTION_VIEW` intents carry `FLAG_GRANT_READ_URI_PERMISSION`, which passes our
+grant on to whichever app opens the file, for that launch only.
+
+### 4.2 Why pinning leaves the overlay
+
+The `+` in the search bar closes `SearchActivity` and starts an opaque
+`FileSetupActivity`, which runs `ACTION_OPEN_DOCUMENT` and the "open with"
+chooser and then exits to wherever the user came from.
+
+This is not laziness about state. Returning from a fullscreen system picker
+*into* a translucent activity makes the system wait on the window behind it to
+redraw before the result is shown — visibly, for seconds. The overlay is
+translucent by construction (§3), so the fix is to not make that return trip.
+Changing a file's icon runs the same picker and so takes the same route; every
+other per-file action is a dialog and stays in the overlay.
+
+`FileSetupActivity` then **starts a fresh `SearchActivity`** on its way out,
+down every exit path including a cancelled picker, so the user lands back where
+they pressed `+` rather than on the home screen. A fresh launch is not the
+resume this section is about: it costs what tapping the widget costs, because
+nothing translucent is being restored on top of a stale window.
+
+That return carries the file's name in `SearchActivity.EXTRA_QUERY`, which
+prefills the query box. Without it the overlay would reopen empty, and a file
+pinned seconds ago has a frecency score of zero — so it would rank below eight
+apps and the user would have no sign that anything had happened. The prefilled
+text is selected rather than left with a trailing cursor: it is a confirmation
+of what just happened, not a query to extend.
+
+### 4.3 Package visibility, without QUERY_ALL_PACKAGES
+
+Listing the apps that can open a file, *and* launching the chosen one by
+explicit component, both need the target package to be visible. The manifest
+declares two `ACTION_VIEW` query filters — one on `mimeType="*/*"`, one on
+`scheme="content"`, since a handler may declare either — rather than taking the
+restricted `QUERY_ALL_PACKAGES` permission that a general-purpose "open with"
+app would otherwise reach for.
+
+### 4.4 Storage and icons
+
+`SharedPreferences("files")`: an id set plus `uri_`, `label_`, `mime_`,
+`component_`, `custom_icon_` per id. Ids come from this app's own counter, not
+from appWidgetIds — a file here is a search result, and nothing external hands
+us an identifier.
+
+The chosen app is remembered per file and never touches the system-wide default
+for the type. A remembered app that has since been uninstalled is forgotten on
+the failed launch, and the chooser reappears.
+
+Icon, in order: the user's picture if there is one, else the icon of the app
+that opens the file, else a generic document. A chosen picture is centre-cropped
+to a square, scaled to 144px and masked to a circle *at save time*, so the row
+stays a plain `ImageView` with nothing to clip per frame. The circle is what
+makes a photo sit at the same visual weight as the adaptive app icons beside it.
+
+Renaming rejects a blank name: a result you cannot type is a result you cannot
+reach.
+
+## 5. Build
 
 No changes to the container toolchain. `app/build.gradle` needs only
 `namespace` / `applicationId` set to `com.rauaap.applauncher`; `settings.gradle`
@@ -252,7 +346,7 @@ would still make the first build reach Maven from inside the container. The buil
 stays fully offline. `Matcher` and the decay math are pure Java, so they can be
 exercised with a plain `main()` scratch class if a change ever warrants it.
 
-## 5. Implementation order
+## 6. Implementation order
 
 1. Rename package, delete `MainActivity`, add `<queries>`. Verify `make debug`.
 2. `TextNormalizer` + `Matcher` — the ranking core, no Android needed.
@@ -266,10 +360,27 @@ exercised with a plain `main()` scratch class if a change ever warrants it.
 
 Steps 1–6 give a working launcher; 7–8 are polish.
 
-## 6. Deferred
+## 7. Deferred
 
 Not in scope for the first version, listed so the data model does not preclude
 them: hiding apps from results, per-app aliases (`ff` → Firefox), long-press for
 app info / uninstall, launching individual activities within an app, work profile
 apps, a settings screen exposing the half-life, contact or web-search fallback
 when nothing matches.
+
+Considered and rejected for files, rather than merely deferred:
+
+- **Adopting another app's pinned files.** The URI grant is per-app and not
+  transferable (§4.1). A bridge — asking the other app to do the opening — would
+  reach only files that already have a widget, and would need both apps changed.
+- **App-declared shortcuts** ("New incognito tab"). `LauncherApps.getShortcuts`
+  is gated on `ACCESS_SHORTCUTS`, which only the default home app holds. This is
+  a widget, not a home app.
+- **Hosting real app widgets in the overlay.** Possible without the home role,
+  via `AppWidgetHost` and the `ACTION_APPWIDGET_BIND` consent dialog, but a
+  widget is a view with internal `PendingIntent`s that cannot be extracted — so
+  it can never be a result that Enter launches. That would be a widget panel,
+  a different feature.
+
+Still open for files: bulk-pinning a folder, and a per-file alias so a long
+filename can be reached by a short word.

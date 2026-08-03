@@ -1,8 +1,8 @@
 # App Launcher
 
-A home screen search widget that launches installed applications. Type to
-filter by name; open it with an empty query to get your most recent and most
-frequently used apps.
+A home screen search widget that launches installed applications and files you
+have pinned. Type to filter by name; open it with an empty query to get your
+most recent and most frequently used entries.
 
 Android 12+ (`minSdk 31`), zero runtime dependencies, package
 `com.rauaap.applauncher`.
@@ -39,18 +39,48 @@ Accents are stripped and case folded before matching, so `Änkkä` matches `an`.
 Labels are split on punctuation and camelCase, so `WhatsApp` matches both `app`
 and `wh`.
 
+Files are matched and ranked in the same list as apps, on the same tiers — a
+file is just an entry with a name, an icon and something to open.
+
 Within a tier — and only within a tier — ties break on **frecency**: a usage
 score that decays exponentially with a 7-day half-life, so frequent and recent
 launches both count without needing two weights balanced against each other.
 The result is that the same keystrokes always produce the same top result;
 a daily driver can never displace a strictly better prefix match.
 
-An empty query puts every app in one tier, which makes the list exactly "most
+An empty query puts every entry in one tier, which makes the list exactly "most
 recent and most frequently launched", padded alphabetically until you have
 launched eight things. Only launches made *through* this launcher count.
 
 Scores are kept per app **per profile**, and decay is applied lazily at read, so
 an app you never open again is never touched.
+
+## Files
+
+The `+` at the end of the search bar pins a file: pick it with the system file
+picker, choose which app should open it, and from then on it is a search result
+like any app. Typing `q3` or `report` or `pdf` all reach `Q3 report.pdf`,
+because filenames are split into words exactly like app labels are.
+
+Pinning drops you back in the launcher with the file's name already typed, so
+you can see what you just made — a brand new file has no usage score, and an
+empty query would rank it below your regular apps.
+
+Long-press a file in the results to rename it, change the app that opens it,
+give it a picture — cropped to a circle, so it sits at the same weight as the
+round app icons beside it — or remove it.
+
+The app chosen for a file applies to that file alone; the system-wide default
+for the type is never touched. Opening a file needs an app that is visible to
+this one, which the manifest declares narrowly for `ACTION_VIEW` rather than by
+taking `QUERY_ALL_PACKAGES`.
+
+Pinning goes through the system picker because read access to a file is granted
+to *this* app, permanently, at the moment you pick it. That is also why files
+pinned in some other app — including widgets made by a separate file-launching
+app — cannot be imported: the grant is not transferable.
+
+Removing a file hands the grant back. It never touches the file itself.
 
 ## Work profiles
 
